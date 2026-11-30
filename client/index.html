@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Regency Assets Management | SmartBank Reconciliation System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #DD4F05;
+      --primary-dark: #b83e00;
+      --primary-light: #fff3ec;
+      --secondary: #0f172a;
+      --secondary-light: #1e293b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #0ea5e9;
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 70px; }
+
+    header {
+      background: linear-gradient(135deg, #091222 0%, #1e293b 50%, #0f172a 100%);
+      color: white;
+      padding: 1.25rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      border-bottom: 3px solid var(--primary);
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand-logo-img {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: white;
+      padding: 2px;
+      box-shadow: 0 4px 14px rgba(221, 79, 5, 0.4);
+      object-fit: contain;
+      border: 2px solid #ffffff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(90deg, #ffffff, #ffedd5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand p { font-size: 0.82rem; color: #94a3b8; font-weight: 500; }
+    .header-actions { display: flex; gap: 12px; }
+
+    .container { max-width: 1440px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card-bg); border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.03); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+    .card-header { padding: 1.1rem 1.4rem; background: #fafafa; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .card-body { padding: 1.4rem; }
+
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 2.2rem 1.5rem;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: var(--primary-light); transform: scale(1.01); }
+    .dropzone i { font-size: 36px; color: var(--primary); margin-bottom: 12px; }
+    .dropzone p { font-size: 0.9rem; color: var(--text-muted); }
+    .dropzone span { font-size: 0.78rem; color: #94a3b8; display: block; margin-top: 4px; }
+    .file-input { display: none; }
+    .selected-file-name { margin-top: 12px; font-weight: 600; font-size: 0.88rem; color: var(--primary); }
+
+    .btn {
+      padding: 0.75rem 1.4rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      transition: all 0.2s ease;
+    }
+    .btn-primary { background: linear-gradient(135deg, #DD4F05 0%, #ea580c 50%, #c2410c 100%); color: white; box-shadow: 0 4px 14px rgba(221, 79, 5, 0.35); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(221, 79, 5, 0.45); }
+    .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: white; }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+    .btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+    .btn-success:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4); }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: white;
+      padding: 1.25rem 1.75rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+    }
+    .tolerance-control { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .tolerance-control input { width: 65px; padding: 8px; border: 2px solid var(--border); border-radius: 8px; text-align: center; font-weight: 700; font-size: 0.95rem; color: var(--primary); }
+
+    /* Metric Cards */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+    .metric-card {
+      background: white;
+      padding: 1.35rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+    }
+    .metric-card::before { content: ""; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--primary); }
+    .metric-card.success::before { background: var(--success); }
+    .metric-card.warning::before { background: var(--warning); }
+    .metric-card.info::before { background: var(--info); }
+    .metric-card.danger::before { background: var(--danger); }
+
+    .metric-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 700; }
+    .metric-val { font-size: 1.55rem; font-weight: 800; color: var(--secondary); }
+    .metric-sub { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+    .metric-badge { align-self: flex-start; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #e0f2fe; color: #075985; }
+
+    /* Charts Section - Very Colourful */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 950px) { .charts-row { grid-template-columns: 1fr; } }
+
+    .chart-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.03);
+      position: relative;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 0.75rem;
+    }
+    .chart-header h3 { font-size: 1.05rem; font-weight: 800; color: var(--secondary); display: flex; align-items: center; gap: 8px; }
+    .chart-canvas-container { position: relative; height: 320px; width: 100%; display: flex; justify-content: center; align-items: center; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; border-bottom: 2px solid var(--border); margin-bottom: 1.5rem; overflow-x: auto; }
+    .tab {
+      padding: 0.85rem 1.4rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-badge { background: #e2e8f0; color: var(--text); padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; }
+    .tab.active .tab-badge { background: var(--primary); color: white; }
+
+    /* Table */
+    .table-responsive { overflow-x: auto; max-height: 540px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+    th { background: #f8fafc; padding: 12px 14px; font-weight: 700; color: #475569; position: sticky; top: 0; border-bottom: 2px solid var(--border); z-index: 2; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+    td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .amount { font-family: "SFMono-Regular", Consolas, Menlo, monospace; font-weight: 700; text-align: right; }
+    .credit-text { color: var(--success); }
+    .debit-text { color: var(--danger); }
+
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; }
+    .tag-exact { background: #d1fae5; color: #047857; }
+    .tag-window { background: #e0f2fe; color: #0369a1; }
+    .tag-amount { background: #fef3c7; color: #b45309; }
+    .tag-charge { background: #fee2e2; color: #b91c1c; }
+
+    /* Reconciled Summary Sheet preview */
+    .recon-statement-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 2.2rem;
+      margin: 1rem auto;
+      max-width: 950px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.04);
+    }
+    .recon-stmt-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.92rem; }
+    .recon-stmt-row.header { font-weight: 800; border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-top: 12px; font-size: 0.95rem; }
+    .recon-stmt-row.total { font-weight: 900; border-top: 2px solid #1e293b; border-bottom: 4px double #1e293b; padding: 12px 0; font-size: 1.1rem; color: var(--primary); }
+
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 1.25rem; }
+    .filter-bar input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; }
+
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.85);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+      flex-direction: column; gap: 14px;
+    }
+    .spinner { width: 48px; height: 48px; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    footer {
+      background: #0f172a;
+      color: #94a3b8;
+      border-top: 2px solid #334155;
+      padding: 1.5rem 2rem;
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .footer-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+    }
+    .designer-credit {
+      color: #cbd5e1;
+      font-size: 0.84rem;
+    }
+    .designer-name {
+      color: var(--primary);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img src="logo.png" alt="Regency Assets Management Limited" class="brand-logo-img">
+      <div>
+        <h1>Regency Assets Management Limited</h1>
+        <p>SmartBank Reconciliation System (Infoware ERP vs. GTBank GAPS Client Account)</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="loadSampleData()">
+        <i class="fa-solid fa-flask"></i> Load October Sample Data
+      </button>
+      <button class="btn btn-success" id="exportBtn" style="display: none;" onclick="exportExcel()">
+        <i class="fa-solid fa-file-excel"></i> Export Reconciliation (XLSX)
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Upload Row -->
+    <div class="grid-2">
+      <!-- GL File Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-file-invoice" style="color: #6366f1;"></i> 1. Infoware ERP GL Statement</div>
+          <span class="metric-badge badge-info">Excel (.xls/.xlsx) / CSV</span>
+        </div>
+        <div class="card-body">
+          <div class="dropzone" id="glDropzone" onclick="document.getElementById('glInput').click()">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <p><strong>Click to upload</strong> or drag & drop Infoware GL export</p>
+            <span>General Ledger Transactions (.xls, .xlsx, .csv)</span>
+            <div id="glFileName" class="selected-file-name"></div>
+          </div>
+          <input type="file" id="glInput" class="file-input" accept=".csv, .xlsx, .xls" onchange="handleFileSelect('gl', this.files[0])">
+        </div>
+      </div>
+
+      <!-- Bank File Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-building-columns" style="color: var(--primary);"></i> 2. GTBank Account Statement</div>
+          <span class="metric-badge badge-warning">Excel (.xls/.xlsx) / HTML / CSV</span>
+        </div>
+        <div class="card-body">
+          <div class="dropzone" id="bankDropzone" onclick="document.getElementById('bankInput').click()">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <p><strong>Click to upload</strong> or drag & drop GTBank Statement</p>
+            <span>Exported from GTBank GAPS (.xls, .xlsx, .html, .csv)</span>
+            <div id="bankFileName" class="selected-file-name"></div>
+          </div>
+          <input type="file" id="bankInput" class="file-input" accept=".html, .htm, .xls, .xlsx, .csv" onchange="handleFileSelect('bank', this.files[0])">
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="controls-bar">
+      <div class="tolerance-control">
+        <label for="toleranceInput"><strong>Date Window Tolerance:</strong> ±</label>
+        <input type="number" id="toleranceInput" value="3" min="0" max="30">
+        <span>Days (for Value Date vs Transaction Date lag)</span>
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="runReconciliation()">
+          <i class="fa-solid fa-bolt"></i> Run Automated Reconciliation
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Section (hidden initially) -->
+    <div id="resultsSection" style="display: none;">
+
+      <!-- Metrics -->
+      <div class="metric-grid">
+        <div class="metric-card success">
+          <div class="metric-label">Reconciliation Rate</div>
+          <div class="metric-val" id="metricReconRate">0%</div>
+          <div class="metric-sub" id="metricMatchedRatio">0 of 0 matched</div>
+        </div>
+
+        <div class="metric-card success">
+          <div class="metric-label">Total Matched Value</div>
+          <div class="metric-val" id="metricMatchedAmount">₦0.00</div>
+          <span class="metric-badge badge-success">Balanced Transactions</span>
+        </div>
+
+        <div class="metric-card warning">
+          <div class="metric-label">GL Unpresented Cheques</div>
+          <div class="metric-val" id="metricUnpresentedCredit" style="color: var(--warning);">₦0.00</div>
+          <div class="metric-sub" id="metricUnpresentedCount">0 payments in GL not in Bank</div>
+        </div>
+
+        <div class="metric-card info">
+          <div class="metric-label">GL Uncredited Lodgments</div>
+          <div class="metric-val" id="metricUncreditedDebit" style="color: var(--info);">₦0.00</div>
+          <div class="metric-sub" id="metricUncreditedCount">0 receipts in GL not in Bank</div>
+        </div>
+
+        <div class="metric-card danger">
+          <div class="metric-label">Bank Charges & Direct Debits</div>
+          <div class="metric-val" id="metricBankCharges" style="color: var(--danger);">₦0.00</div>
+          <div class="metric-sub" id="metricBankChargesCount">0 charges to book in GL</div>
+        </div>
+      </div>
+
+      <!-- VISUAL CHARTS SECTION (Vibrant Bar and Pie Charts) -->
+      <div class="charts-row">
+        <!-- PIE CHART: Transaction Status Breakdown -->
+        <div class="chart-box">
+          <div class="chart-header">
+            <h3><i class="fa-solid fa-chart-pie" style="color: #ec4899;"></i> Reconciliation Status Breakdown (Volume)</h3>
+            <span class="metric-badge badge-success">Counts</span>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="reconPieChart"></canvas>
+          </div>
+        </div>
+
+        <!-- BAR CHART: Financial Value Breakdown -->
+        <div class="chart-box">
+          <div class="chart-header">
+            <h3><i class="fa-solid fa-chart-column" style="color: #3b82f6;"></i> Value Comparison (Billions ₦)</h3>
+            <span class="metric-badge badge-info">Financials</span>
+          </div>
+          <div class="chart-canvas-container">
+            <canvas id="reconBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('matched', this)">
+          <i class="fa-solid fa-check-double"></i> Matched Items
+          <span class="tab-badge" id="badgeMatched">0</span>
+        </div>
+        <div class="tab" onclick="switchTab('unmatchedGL', this)">
+          <i class="fa-solid fa-receipt"></i> Unmatched GL Items
+          <span class="tab-badge" id="badgeGL">0</span>
+        </div>
+        <div class="tab" onclick="switchTab('unmatchedBank', this)">
+          <i class="fa-solid fa-triangle-exclamation"></i> Unmatched Bank Items
+          <span class="tab-badge" id="badgeBank">0</span>
+        </div>
+        <div class="tab" onclick="switchTab('reconStmt', this)">
+          <i class="fa-solid fa-file-contract"></i> Bank Reconciliation Statement
+        </div>
+      </div>
+
+      <!-- Tab 1: Matched Items -->
+      <div id="tabMatched" class="card tab-content">
+        <div class="card-body">
+          <div class="filter-bar">
+            <input type="text" placeholder="Search matched records by client name, reference, remarks..." onkeyup="filterTable('matchedTable', this.value)">
+          </div>
+          <div class="table-responsive">
+            <table id="matchedTable">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Amount (₦)</th>
+                  <th>GL Value Date</th>
+                  <th>GL Ref / Description</th>
+                  <th>Bank Trans Date</th>
+                  <th>Bank Ref / Remarks</th>
+                  <th>Lag (Days)</th>
+                </tr>
+              </thead>
+              <tbody id="matchedTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Unmatched GL Items -->
+      <div id="tabUnmatchedGL" class="card tab-content" style="display: none;">
+        <div class="card-body">
+          <div class="filter-bar">
+            <input type="text" placeholder="Search unmatched GL entries..." onkeyup="filterTable('glTable', this.value)">
+          </div>
+          <div class="table-responsive">
+            <table id="glTable">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Value Date</th>
+                  <th>Ref No / Chq No</th>
+                  <th>Journal Description</th>
+                  <th style="text-align: right;">GL Debit (Deposit)</th>
+                  <th style="text-align: right;">GL Credit (Withdrawal)</th>
+                </tr>
+              </thead>
+              <tbody id="glTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Unmatched Bank Items -->
+      <div id="tabUnmatchedBank" class="card tab-content" style="display: none;">
+        <div class="card-body">
+          <div class="filter-bar">
+            <input type="text" placeholder="Search unmatched bank entries..." onkeyup="filterTable('bankTable', this.value)">
+          </div>
+          <div class="table-responsive">
+            <table id="bankTable">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Reference</th>
+                  <th>Bank Remarks</th>
+                  <th style="text-align: right;">Bank Debit (Outflow)</th>
+                  <th style="text-align: right;">Bank Credit (Inflow)</th>
+                </tr>
+              </thead>
+              <tbody id="bankTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Bank Reconciliation Statement -->
+      <div id="tabReconStmt" class="card tab-content" style="display: none;">
+        <div class="card-body">
+          <div class="recon-statement-box" id="reconStatementBox">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <footer>
+    <div class="footer-content">
+      <p>&copy; 2026 Regency Assets Management Limited. All Rights Reserved.</p>
+      <p class="designer-credit">Designed &amp; Developed by <span class="designer-name">Oluwaseun Fatokun</span>, Head, IT</p>
+    </div>
+  </footer>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <p style="font-weight: 700; color: #1e293b;">Processing and reconciling statements...</p>
+  </div>
+
+  <script>
+    let glFile = null;
+    let bankFile = null;
+    let reconData = null;
+    let pieChartInstance = null;
+    let barChartInstance = null;
+
+    function handleFileSelect(type, file) {
+      if (!file) return;
+      if (type === 'gl') {
+        glFile = file;
+        document.getElementById('glFileName').innerHTML = `<i class="fa-solid fa-file-circle-check"></i> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+      } else {
+        bankFile = file;
+        document.getElementById('bankFileName').innerHTML = `<i class="fa-solid fa-file-circle-check"></i> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+      }
+    }
+
+    // Drag and drop setup
+    ['glDropzone', 'bankDropzone'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('dragover'); });
+      el.addEventListener('dragleave', () => { el.classList.remove('dragover'); });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('dragover');
+        const type = id.startsWith('gl') ? 'gl' : 'bank';
+        if (e.dataTransfer.files.length) {
+          handleFileSelect(type, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    function formatMoney(num) {
+      if (num === null || num === undefined) return '₦0.00';
+      return '₦' + Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function runReconciliation() {
+      if (!glFile || !bankFile) {
+        alert('Please upload both the Infoware ERP GL file and the GTBank Statement file, or click "Load October Sample Data" above.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('glFile', glFile);
+      formData.append('bankFile', bankFile);
+      formData.append('toleranceDays', document.getElementById('toleranceInput').value || '3');
+
+      showLoader(true);
+      try {
+        const res = await fetch('/api/reconcile', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Reconciliation failed.');
+        reconData = data;
+        renderResults(data);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    async function loadSampleData() {
+      showLoader(true);
+      try {
+        const res = await fetch('/api/sample-reconcile');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load sample data.');
+        reconData = data;
+        document.getElementById('glFileName').innerHTML = `<i class="fa-solid fa-file-circle-check"></i> Infoware_GL_Oct2026.xls (Sample)`;
+        document.getElementById('bankFileName').innerHTML = `<i class="fa-solid fa-file-circle-check"></i> GTBank_GAPS_Oct2026.xls (Sample)`;
+        renderResults(data);
+      } catch (err) {
+        alert('Error loading sample data: ' + err.message);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function renderCharts(data) {
+      const matchedCount = data.matched.length;
+      const unpresentedCount = data.unmatchedGL.filter(g => g.credit > 0).length;
+      const uncreditedCount = data.unmatchedGL.filter(g => g.debit > 0).length;
+      const bankChargesCount = data.unmatchedBank.filter(b => b.category === 'BANK_CHARGE' || b.category === 'VAT_CHARGE').length;
+      const unrecordedBankCount = data.unmatchedBank.length - bankChargesCount;
+
+      // 1. Vibrant Doughnut/Pie Chart
+      const pieCtx = document.getElementById('reconPieChart').getContext('2d');
+      if (pieChartInstance) pieChartInstance.destroy();
+
+      pieChartInstance = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Matched Records', 'Unpresented Cheques (GL)', 'Uncredited Lodgments (GL)', 'Bank Charges & VAT', 'Unrecorded Inflows/Debits'],
+          datasets: [{
+            data: [matchedCount, unpresentedCount, uncreditedCount, bankChargesCount, unrecordedBankCount],
+            backgroundColor: [
+              '#10b981', // Emerald Green
+              '#f59e0b', // Amber
+              '#0ea5e9', // Sky Blue
+              '#ef4444', // Red
+              '#8b5cf6'  // Purple
+            ],
+            hoverOffset: 8,
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 14, font: { size: 11, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const val = ctx.raw;
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = ((val / total) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${val} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Vibrant Bar Chart (Financial Values in Billions/Millions)
+      const barCtx = document.getElementById('reconBarChart').getContext('2d');
+      if (barChartInstance) barChartInstance.destroy();
+
+      const matchedValue = data.stats.totals.matchedAmount / 1e9;
+      const uncreditedVal = data.stats.totals.unmatchedGLDebit / 1e6;
+      const unpresentedVal = data.stats.totals.unmatchedGLCredit / 1e6;
+      const unrecordedBankDeposit = data.stats.totals.unmatchedBankCredit / 1e6;
+      const bankChargesVal = data.stats.totals.unmatchedBankDebit / 1e6;
+
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Matched (Billions ₦)', 'Uncredited (M ₦)', 'Unpresented (M ₦)', 'Direct Inflows (M ₦)', 'Charges/Debits (M ₦)'],
+          datasets: [{
+            label: 'Amount Value',
+            data: [matchedValue, uncreditedVal / 1000, unpresentedVal / 1000, unrecordedBankDeposit / 1000, bankChargesVal / 1000],
+            backgroundColor: [
+              'rgba(16, 185, 129, 0.85)',
+              'rgba(14, 165, 233, 0.85)',
+              'rgba(245, 158, 11, 0.85)',
+              'rgba(139, 92, 246, 0.85)',
+              'rgba(239, 68, 68, 0.85)'
+            ],
+            borderColor: [
+              '#059669',
+              '#0284c7',
+              '#d97706',
+              '#7c3aed',
+              '#dc2626'
+            ],
+            borderWidth: 1.5,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  if (ctx.dataIndex === 0) {
+                    return ` Value: ₦${(ctx.raw).toFixed(2)} Billion`;
+                  } else {
+                    return ` Value: ₦${(ctx.raw * 1000).toFixed(2)} Million`;
+                  }
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { weight: '600' } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderResults(data) {
+      document.getElementById('resultsSection').style.display = 'block';
+      document.getElementById('exportBtn').style.display = 'inline-flex';
+
+      // Metrics
+      document.getElementById('metricReconRate').innerText = `${data.stats.reconciliationRate}%`;
+      document.getElementById('metricMatchedRatio').innerText = `${data.stats.matchedCount} matched (${data.stats.totalGLCount} GL, ${data.stats.totalBankCount} Bank)`;
+      document.getElementById('metricMatchedAmount').innerText = formatMoney(data.stats.totals.matchedAmount);
+
+      document.getElementById('metricUnpresentedCredit').innerText = formatMoney(data.stats.totals.unmatchedGLCredit);
+      document.getElementById('metricUnpresentedCount').innerText = `${data.unmatchedGL.filter(g => g.credit > 0).length} unpresented cheques/transfers in GL`;
+
+      document.getElementById('metricUncreditedDebit').innerText = formatMoney(data.stats.totals.unmatchedGLDebit);
+      document.getElementById('metricUncreditedCount').innerText = `${data.unmatchedGL.filter(g => g.debit > 0).length} uncredited lodgments in GL`;
+
+      const bankCharges = data.unmatchedBank.filter(b => b.category === 'BANK_CHARGE' || b.category === 'VAT_CHARGE');
+      const totalCharges = bankCharges.reduce((s, b) => s + b.debit, 0);
+      document.getElementById('metricBankCharges').innerText = formatMoney(totalCharges);
+      document.getElementById('metricBankChargesCount').innerText = `${bankCharges.length} charges/commissions to journalize`;
+
+      // Badges
+      document.getElementById('badgeMatched').innerText = data.matched.length;
+      document.getElementById('badgeGL').innerText = data.unmatchedGL.length;
+      document.getElementById('badgeBank').innerText = data.unmatchedBank.length;
+
+      // Render Charts
+      renderCharts(data);
+
+      // Render Matched Table
+      const matchedBody = document.getElementById('matchedTableBody');
+      matchedBody.innerHTML = data.matched.map(m => `
+        <tr>
+          <td><span class="tag ${m.status === 'EXACT_MATCH' ? 'tag-exact' : m.status === 'STRONG_MATCH' ? 'tag-window' : 'tag-amount'}">${m.status}</span></td>
+          <td class="amount">${formatMoney(m.amount)}</td>
+          <td>${m.gl.valueDate || m.gl.txnDate || '-'}</td>
+          <td><strong>${m.gl.refNo || ''}</strong><br><small style="color:var(--text-muted);">${m.gl.description}</small></td>
+          <td>${m.bank.valueDate || m.bank.transDate || '-'}</td>
+          <td><strong>${m.bank.reference || ''}</strong><br><small style="color:var(--text-muted);">${m.bank.remarks}</small></td>
+          <td>${m.dateDiff} d</td>
+        </tr>
+      `).join('');
+
+      // Render Unmatched GL
+      const glBody = document.getElementById('glTableBody');
+      glBody.innerHTML = data.unmatchedGL.map(g => `
+        <tr>
+          <td><span class="tag ${g.category === 'UNCREDITED_LODGMENT' ? 'tag-window' : 'tag-amount'}">${g.category}</span></td>
+          <td>${g.valueDate || g.txnDate || '-'}</td>
+          <td>${g.refNo || g.chqNo || '-'}</td>
+          <td>${g.description}</td>
+          <td class="amount credit-text">${g.debit > 0 ? formatMoney(g.debit) : '-'}</td>
+          <td class="amount debit-text">${g.credit > 0 ? formatMoney(g.credit) : '-'}</td>
+        </tr>
+      `).join('');
+
+      // Render Unmatched Bank
+      const bankBody = document.getElementById('bankTableBody');
+      bankBody.innerHTML = data.unmatchedBank.map(b => `
+        <tr>
+          <td><span class="tag ${(b.category === 'BANK_CHARGE' || b.category === 'VAT_CHARGE') ? 'tag-charge' : 'tag-window'}">${b.category}</span></td>
+          <td>${b.valueDate || b.transDate || '-'}</td>
+          <td>${b.reference || '-'}</td>
+          <td>${b.remarks}</td>
+          <td class="amount debit-text">${b.debit > 0 ? formatMoney(b.debit) : '-'}</td>
+          <td class="amount credit-text">${b.credit > 0 ? formatMoney(b.credit) : '-'}</td>
+        </tr>
+      `).join('');
+
+      // Render Formal Bank Reconciliation Statement
+      renderReconStatement(data);
+    }
+
+    function renderReconStatement(data) {
+      const openBal = data.bankMeta.openingBalance || 0;
+      const uncredited = data.stats.totals.unmatchedGLDebit;
+      const unpresented = data.stats.totals.unmatchedGLCredit;
+      const unrecDeposits = data.stats.totals.unmatchedBankCredit;
+      const unrecWithdrawals = data.stats.totals.unmatchedBankDebit;
+
+      const adjustedBalance = openBal + uncredited - unpresented + unrecDeposits - unrecWithdrawals;
+
+      const container = document.getElementById('reconStatementBox');
+      container.innerHTML = `
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+          <img src="logo.png" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 8px;">
+          <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--secondary);">REGENCY ASSETS MANAGEMENT LIMITED</h2>
+          <h3 style="font-size: 1.05rem; color: var(--primary); font-weight: 700; margin-top: 4px;">BANK RECONCILIATION STATEMENT</h3>
+          <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;">Bank: Guaranty Trust Bank | Account No: ${data.bankMeta.accountNo || '0003274043'} (RAML/CLIENT ACCOUNT)</p>
+          <p style="font-size: 0.84rem; color: var(--text-muted);">Period: ${data.glMeta.period || 'October 2026'}</p>
+        </div>
+
+        <div class="recon-stmt-row header">
+          <span>PARTICULARS</span>
+          <span>AMOUNT (₦)</span>
+        </div>
+
+        <div class="recon-stmt-row">
+          <span>Balance as per Bank Statement</span>
+          <span class="amount"><strong>${formatMoney(openBal)}</strong></span>
+        </div>
+
+        <div class="recon-stmt-row" style="color: var(--info); font-weight: 600;">
+          <span>ADD: Uncredited Lodgments (Deposits in GL not yet credited by Bank)</span>
+          <span class="amount">+ ${formatMoney(uncredited)}</span>
+        </div>
+
+        <div class="recon-stmt-row" style="color: var(--success); font-weight: 600;">
+          <span>ADD: Direct Credits into Bank not yet entered in GL</span>
+          <span class="amount">+ ${formatMoney(unrecDeposits)}</span>
+        </div>
+
+        <div class="recon-stmt-row" style="color: var(--warning); font-weight: 600;">
+          <span>LESS: Unpresented Cheques / Outward Transfers (in GL not yet debited by Bank)</span>
+          <span class="amount">- ${formatMoney(unpresented)}</span>
+        </div>
+
+        <div class="recon-stmt-row" style="color: var(--danger); font-weight: 600;">
+          <span>LESS: Bank Charges, VAT & Direct Debits not yet in GL</span>
+          <span class="amount">- ${formatMoney(unrecWithdrawals)}</span>
+        </div>
+
+        <div class="recon-stmt-row total">
+          <span>Adjusted / Reconciled Bank Balance</span>
+          <span class="amount">${formatMoney(adjustedBalance)}</span>
+        </div>
+
+        <div style="margin-top: 2rem; display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 1.5rem;">
+          <div>
+            <p>Prepared by: _______________________</p>
+            <p style="margin-top: 4px;">Date: ___________________________</p>
+          </div>
+          <div style="text-align: center;">
+            <p style="font-size: 0.75rem; color: #94a3b8;">Designed by <strong>Oluwaseun Fatokun</strong> (Head, IT)</p>
+            <p style="font-size: 0.72rem; color: #94a3b8;">&copy; Regency Assets Management Limited</p>
+          </div>
+          <div>
+            <p>Reviewed / Approved by: _______________________</p>
+            <p style="margin-top: 4px;">Date: ___________________________</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+
+      document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+      if (tabId === 'matched') document.getElementById('tabMatched').style.display = 'block';
+      if (tabId === 'unmatchedGL') document.getElementById('tabUnmatchedGL').style.display = 'block';
+      if (tabId === 'unmatchedBank') document.getElementById('tabUnmatchedBank').style.display = 'block';
+      if (tabId === 'reconStmt') document.getElementById('tabReconStmt').style.display = 'block';
+    }
+
+    function filterTable(tableId, query) {
+      const q = query.toLowerCase();
+      const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+      rows.forEach(r => {
+        const text = r.innerText.toLowerCase();
+        r.style.display = text.includes(q) ? '' : 'none';
+      });
+    }
+
+    function showLoader(show) {
+      document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+    }
+
+    function exportExcel() {
+      window.location.href = '/api/export-excel';
+    }
+  </script>
+</body>
+</html>
