@@ -4,6 +4,8 @@
  * Rules:
  * - GL Debit (Cash In) matches Bank Credit (Deposit)
  * - GL Credit (Cash Out) matches Bank Debit (Withdrawal)
+ * - Pre-processing: Aggregates GTBank Commission (₦50.00 or ₦25.00) + VAT (₦3.75 or ₦1.88)
+ *   into combined charges (₦53.75 or ₦26.88), matching how Infoware GL records them!
  * - Stage 1: Exact Match (Amount + Date within tolerance + Ref/Narration match)
  * - Stage 2: Exact Amount + Date within tolerance (±3 days default)
  * - Stage 3: Exact Amount match (different date)
@@ -48,12 +50,72 @@ function dateDiffInDays(d1, d2) {
   return Math.abs((time1 - time2) / (1000 * 60 * 60 * 24));
 }
 
-function reconcile(glTransactions, bankTransactions, options = {}) {
+/**
+ * Pre-processes bank transactions:
+ * Groups contiguous or same-date Bank Charges:
+ * Commission (₦50.00 / ₦25.00) + VAT (₦3.75 / ₦1.88)
+ * are summed up into combined bank charges (₦53.75 / ₦26.88).
+ */
+function aggregateBankCharges(bankTransactions) {
+  const processed = [];
+  const n = bankTransactions.length;
+  const skipIndices = new Set();
+
+  for (let i = 0; i < n; i++) {
+    if (skipIndices.has(i)) continue;
+
+    const current = bankTransactions[i];
+    const isComm = (Math.abs(current.amount - 50.00) < 0.01 || Math.abs(current.amount - 25.00) < 0.01) &&
+                   (current.remarks || '').toUpperCase().includes('COMMISSION') && current.debit > 0;
+
+    if (isComm) {
+      // Look ahead for corresponding VAT (3.75 for 50, or 1.88 for 25)
+      const expectedVat = Math.abs(current.amount - 50.00) < 0.01 ? 3.75 : 1.88;
+      let matchedVatIdx = -1;
+
+      for (let j = i + 1; j < Math.min(i + 5, n); j++) {
+        if (skipIndices.has(j)) continue;
+        const candidate = bankTransactions[j];
+        if (Math.abs(candidate.amount - expectedVat) < 0.01 &&
+            (candidate.remarks || '').toUpperCase().includes('VAT') &&
+            candidate.debit > 0 &&
+            candidate.transDate === current.transDate) {
+          matchedVatIdx = j;
+          break;
+        }
+      }
+
+      if (matchedVatIdx !== -1) {
+        skipIndices.add(matchedVatIdx);
+        const combinedAmount = Math.round((current.amount + expectedVat) * 100) / 100;
+        processed.push({
+          ...current,
+          id: `${current.id}_summed`,
+          debit: combinedAmount,
+          credit: 0,
+          amount: combinedAmount,
+          remarks: `COMBINED CHARGE & VAT (₦${current.amount.toFixed(2)} + ₦${expectedVat.toFixed(2)}): ${current.remarks}`,
+          isAggregatedCharge: true,
+          originalItems: [current, bankTransactions[matchedVatIdx]]
+        });
+        continue;
+      }
+    }
+
+    processed.push(current);
+  }
+
+  return processed;
+}
+
+function reconcile(glTransactions, rawBankTransactions, options = {}) {
   const dateToleranceDays = options.dateToleranceDays !== undefined ? options.dateToleranceDays : 3;
 
   // Filter out GL opening balance rows
   const activeGL = glTransactions.filter(g => !g.isOpening);
-  const activeBank = [...bankTransactions];
+  
+  // Aggregate bank charges (sum ₦50 + ₦3.75 = ₦53.75, ₦25 + ₦1.88 = ₦26.88)
+  const activeBank = aggregateBankCharges(rawBankTransactions);
 
   const matched = [];
   const unmatchedGL = [];
@@ -62,9 +124,6 @@ function reconcile(glTransactions, bankTransactions, options = {}) {
   const matchedGLIds = new Set();
   const matchedBankIds = new Set();
 
-  // Helper to test if sides correspond
-  // GL Debit (Deposit) <=> Bank Credit (Deposit)
-  // GL Credit (Withdrawal) <=> Bank Debit (Withdrawal)
   function isSameDirection(gl, bank) {
     if (gl.debit > 0 && bank.credit > 0) return true;
     if (gl.credit > 0 && bank.debit > 0) return true;
@@ -85,7 +144,7 @@ function reconcile(glTransactions, bankTransactions, options = {}) {
                          (g.chqNo && b.reference && b.reference.includes(g.chqNo));
         const textScore = textSimilarityScore(g.description, b.remarks);
 
-        if (dDiff === 0 && (refMatch || textScore > 0.4)) {
+        if (dDiff === 0 && (refMatch || textScore > 0.35)) {
           matchedGLIds.add(g.id);
           matchedBankIds.add(b.id);
           matched.push({
@@ -105,7 +164,7 @@ function reconcile(glTransactions, bankTransactions, options = {}) {
     }
   }
 
-  // --- PASS 2: Exact Amount + Date within Tolerance + Text similarity ---
+  // --- PASS 2: Exact Amount + Date within Tolerance Window ---
   for (const g of activeGL) {
     if (matchedGLIds.has(g.id)) continue;
 
@@ -192,7 +251,7 @@ function reconcile(glTransactions, bankTransactions, options = {}) {
     if (!matchedBankIds.has(b.id)) {
       const remarksUpper = (b.remarks || '').toUpperCase();
       let category = 'DIRECT_BANK_ENTRY';
-      if (remarksUpper.includes('COMMISSION') || remarksUpper.includes('CHARGE') || remarksUpper.includes('FEE')) {
+      if (b.isAggregatedCharge || remarksUpper.includes('COMMISSION') || remarksUpper.includes('CHARGE') || remarksUpper.includes('FEE')) {
         category = 'BANK_CHARGE';
       } else if (remarksUpper.includes('VAT')) {
         category = 'VAT_CHARGE';
@@ -251,6 +310,7 @@ function reconcile(glTransactions, bankTransactions, options = {}) {
 
 module.exports = {
   reconcile,
+  aggregateBankCharges,
   textSimilarityScore,
   dateDiffInDays
 };

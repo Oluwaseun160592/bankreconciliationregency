@@ -93,7 +93,79 @@ app.get('/api/sample-reconcile', (req, res) => {
   }
 });
 
-// Export to Excel API
+// Export Unmatched GL (CSV or Excel)
+app.get('/api/export-unmatched-gl', (req, res) => {
+  if (!lastReconciliationResult || !lastReconciliationResult.unmatchedGL) {
+    return res.status(400).send('No reconciliation data available. Please run reconciliation first.');
+  }
+
+  const format = (req.query.format || 'xlsx').toLowerCase();
+  const rows = lastReconciliationResult.unmatchedGL.map(g => ({
+    'Category': g.category,
+    'Branch': g.branch || '',
+    'Txn Date': g.txnDate || '',
+    'Value Date': g.valueDate || '',
+    'Ref No': g.refNo || '',
+    'Chq No': g.chqNo || '',
+    'Journal Description': g.description || '',
+    'Debit (Cash In)': g.debit || 0,
+    'Credit (Cash Out)': g.credit || 0,
+    'Amount': g.amount || 0
+  }));
+
+  const wb = xlsx.utils.book_new();
+  const ws = xlsx.utils.json_to_sheet(rows);
+  xlsx.utils.book_append_sheet(wb, ws, 'Unmatched GL');
+
+  if (format === 'csv') {
+    const csv = xlsx.utils.sheet_to_csv(ws);
+    res.setHeader('Content-Disposition', 'attachment; filename="Unmatched_GL_Items.csv"');
+    res.setHeader('Content-Type', 'text/csv');
+    return res.send(csv);
+  }
+
+  const buf = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  res.setHeader('Content-Disposition', 'attachment; filename="Unmatched_GL_Items.xlsx"');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.send(buf);
+});
+
+// Export Unmatched Bank (CSV or Excel)
+app.get('/api/export-unmatched-bank', (req, res) => {
+  if (!lastReconciliationResult || !lastReconciliationResult.unmatchedBank) {
+    return res.status(400).send('No reconciliation data available. Please run reconciliation first.');
+  }
+
+  const format = (req.query.format || 'xlsx').toLowerCase();
+  const rows = lastReconciliationResult.unmatchedBank.map(b => ({
+    'Category': b.category,
+    'Trans Date': b.transDate || '',
+    'Value Date': b.valueDate || '',
+    'Reference': b.reference || '',
+    'Debit (Charges & Withdrawals)': b.debit || 0,
+    'Credit (Deposits)': b.credit || 0,
+    'Amount': b.amount || 0,
+    'Bank Remarks': b.remarks || ''
+  }));
+
+  const wb = xlsx.utils.book_new();
+  const ws = xlsx.utils.json_to_sheet(rows);
+  xlsx.utils.book_append_sheet(wb, ws, 'Unmatched Bank');
+
+  if (format === 'csv') {
+    const csv = xlsx.utils.sheet_to_csv(ws);
+    res.setHeader('Content-Disposition', 'attachment; filename="Unmatched_Bank_Items.csv"');
+    res.setHeader('Content-Type', 'text/csv');
+    return res.send(csv);
+  }
+
+  const buf = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  res.setHeader('Content-Disposition', 'attachment; filename="Unmatched_Bank_Items.xlsx"');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.send(buf);
+});
+
+// Export Full Reconciliation to Excel API
 app.get('/api/export-excel', (req, res) => {
   if (!lastReconciliationResult) {
     return res.status(400).send('No reconciliation result available. Run reconciliation first.');

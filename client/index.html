@@ -442,8 +442,16 @@
       <!-- Tab 2: Unmatched GL Items -->
       <div id="tabUnmatchedGL" class="card tab-content" style="display: none;">
         <div class="card-body">
-          <div class="filter-bar">
-            <input type="text" placeholder="Search unmatched GL entries..." onkeyup="filterTable('glTable', this.value)">
+          <div class="filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+            <input type="text" placeholder="Search unmatched GL entries..." onkeyup="filterTable('glTable', this.value)" style="max-width: 450px;">
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline" style="border-color: #6366f1; color: #4338ca; font-size: 0.8rem; padding: 6px 12px;" onclick="downloadReport('/api/export-unmatched-gl?format=csv')">
+                <i class="fa-solid fa-file-csv"></i> Download CSV
+              </button>
+              <button class="btn btn-success" style="font-size: 0.8rem; padding: 6px 12px;" onclick="downloadReport('/api/export-unmatched-gl?format=xlsx')">
+                <i class="fa-solid fa-file-excel"></i> Download Excel
+              </button>
+            </div>
           </div>
           <div class="table-responsive">
             <table id="glTable">
@@ -466,8 +474,16 @@
       <!-- Tab 3: Unmatched Bank Items -->
       <div id="tabUnmatchedBank" class="card tab-content" style="display: none;">
         <div class="card-body">
-          <div class="filter-bar">
-            <input type="text" placeholder="Search unmatched bank entries..." onkeyup="filterTable('bankTable', this.value)">
+          <div class="filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+            <input type="text" placeholder="Search unmatched bank entries (charges, VAT, deposits)..." onkeyup="filterTable('bankTable', this.value)" style="max-width: 450px;">
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline" style="border-color: #DD4F05; color: #b83e00; font-size: 0.8rem; padding: 6px 12px;" onclick="downloadReport('/api/export-unmatched-bank?format=csv')">
+                <i class="fa-solid fa-file-csv"></i> Download CSV
+              </button>
+              <button class="btn btn-success" style="font-size: 0.8rem; padding: 6px 12px;" onclick="downloadReport('/api/export-unmatched-bank?format=xlsx')">
+                <i class="fa-solid fa-file-excel"></i> Download Excel
+              </button>
+            </div>
           </div>
           <div class="table-responsive">
             <table id="bankTable">
@@ -879,6 +895,10 @@
 
     function exportExcel() {
       window.location.href = '/api/export-excel';
+    }
+
+    function downloadReport(url) {
+      window.location.href = url;
     }
   </script>
 </body>
